@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Luiz Fernando Portfólio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>document.documentElement.className+=' js';</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: fixed WebGL circuit board behind scrolling panels; scroll position drives camera, board offset and chip explosion. */
+:root{
+  --bg:#05090d; --ink:#e6f0ed; --mute:#8da39e; --line:rgba(230,240,237,.16);
+  --panel:rgba(6,12,16,.68); --copper:#e0913f; --mint:#5ff0cf; --board:#0c3b36;
+  --f-display:'Chakra Petch',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink);
+  font:400 1rem/1.65 var(--f-body);
+  padding-block:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.vig{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(5,9,13,.8) 100%)}
+main{position:relative;z-index:1}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));
+  background:linear-gradient(rgba(5,9,13,.92),rgba(5,9,13,0))}
+.brand{display:flex;align-items:center;gap:10px;font:600 .85rem var(--f-mono);letter-spacing:.06em;text-decoration:none;white-space:nowrap}
+.brand i{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--mint);color:var(--mint);font-style:normal;font-family:var(--f-display);font-weight:700;font-size:.85rem}
+.brand em{font-style:normal;color:var(--mute)}
+.links{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.links::-webkit-scrollbar{display:none}
+.links a{font:500 .74rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--mute);padding:8px 10px;white-space:nowrap;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.links a:hover,.links a.on{color:var(--ink);border-bottom-color:var(--mint)}
+@media (max-width:620px){.brand .full{display:none}}
+
+/* hud */
+.hud{position:fixed;z-index:15;pointer-events:none;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  font:500 .68rem var(--f-mono);letter-spacing:.12em;color:var(--mute);text-align:right;display:grid;gap:6px;justify-items:end}
+.hud b{color:var(--mint);font-weight:600}
+.hud .bar{width:120px;height:2px;background:var(--line)}
+.hud .bar i{display:block;height:100%;width:0;background:var(--mint)}
+@media (max-width:620px){.hud{display:none}}
+
+/* sections */
+.sec{padding-block:clamp(4.5rem,13vh,8rem)}
+.wrap{max-width:1180px;margin-inline:auto}
+.eyebrow{font:500 .76rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint);margin:0 0 1rem}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.005em}
+h2{font-size:clamp(1.9rem,4.4vw,2.8rem);margin-bottom:1.1rem}
+h3{font-size:1.15rem;line-height:1.25}
+p{margin:0 0 1rem;color:#c3d3cf;max-width:62ch}
+
+.hero{padding-top:clamp(7rem,22vh,12rem);padding-bottom:clamp(5rem,16vh,9rem)}
+.hero .copy{max-width:620px;text-shadow:0 2px 24px rgba(5,9,13,.9)}
+.hero h1{font-size:clamp(2.6rem,7.4vw,5.4rem)}
+.hero .role{display:block;color:var(--mint);margin-top:.15em;min-height:1.05em}
+.caret{display:inline-block;width:.07em;height:.85em;background:var(--mint);margin-left:.08em;vertical-align:-.05em;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero .lead{font-size:clamp(1.05rem,2.1vw,1.28rem);margin-top:1.6rem;color:var(--ink)}
+.note{font:400 .78rem/1.6 var(--f-mono);color:var(--mute);max-width:56ch}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:1.6rem 0 1.2rem}
+.btn{display:inline-flex;align-items:center;gap:.6rem;padding:.9rem 1.3rem;font:600 .82rem var(--f-mono);letter-spacing:.07em;text-transform:uppercase;text-decoration:none;
+  color:#04110e;background:var(--mint);border:1px solid var(--mint);transition:transform .2s,box-shadow .2s,border-color .2s,background .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(95,240,207,.28)}
+.btn.ghost{background:rgba(5,9,13,.5);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--mint);box-shadow:none}
+.scrollhint{display:inline-flex;align-items:center;gap:12px;margin-top:2.2rem;font:500 .72rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.scrollhint i{display:block;width:1px;height:38px;background:linear-gradient(var(--mint),transparent);animation:drip 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+.panel{position:relative;max-width:560px;padding:clamp(1.3rem,3vw,2.1rem);background:var(--panel);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line)}
+.panel::before,.panel::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--mint);pointer-events:none}
+.panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.panel.right{margin-left:auto}
+.panel.center{margin-inline:auto;text-align:center}
+.panel.center p{margin-inline:auto}
+.panel.center .actions{justify-content:center}
+.panel h3.lead2{font-size:clamp(1.25rem,2.6vw,1.6rem);margin-bottom:.5rem}
+.panel h4{font:500 .76rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--copper);margin:1.8rem 0 .9rem;font-weight:500}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:1.6rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+.stat b{display:block;font:700 clamp(2.4rem,6vw,3.4rem)/1 var(--f-display);color:var(--mint)}
+.stat span{display:block;margin-top:.4rem;font-size:.86rem;line-height:1.45;color:var(--mute)}
+
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.tl li{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:baseline}
+.tl .yr{font:600 .85rem var(--f-mono);color:var(--mint)}
+.tl span{min-width:0}
+.skill{display:grid;grid-template-columns:5.5rem 1fr auto;gap:14px;align-items:center;margin-bottom:12px;font:500 .85rem var(--f-mono)}
+.meter{height:10px;background:var(--line);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);min-width:0}
+.meter i{display:block;height:100%;width:var(--v);background:var(--mint);transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.js .rv:not(.in) .meter i{width:0}
+.xp b{display:block;font:600 1.05rem var(--f-display)}
+.xp small{display:block;font:400 .78rem var(--f-mono);color:var(--mute);margin:.25rem 0 .7rem;letter-spacing:.04em}
+.xp p{font-size:.95rem;margin:0}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px;margin-top:2rem}
+.card{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);transition:transform .3s,border-color .3s,box-shadow .3s}
+.card:hover{transform:translateY(-6px);border-color:var(--mint);box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 0 1px rgba(95,240,207,.2)}
+.card .vis{border-bottom:1px solid var(--line);background:rgba(95,240,207,.04)}
+.card .body{display:flex;flex-direction:column;gap:.7rem;padding:1.2rem 1.3rem 1.4rem;flex:1}
+.card .idx{font:500 .72rem var(--f-mono);letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
+.card h3{font-size:1.12rem}
+.chip{align-self:flex-start;font:600 .66rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;padding:.25rem .55rem;border:1px solid var(--copper);color:var(--copper)}
+.card a.go{margin-top:auto;padding-top:.6rem;font:600 .8rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mint);text-decoration:none}
+.card a.go:hover{text-decoration:underline;text-underline-offset:4px}
+.sv{display:block;width:100%;height:auto}
+.sv .m{stroke:var(--mint);fill:none;stroke-width:1.5}
+.sv .c{stroke:var(--copper);fill:none;stroke-width:1.5}
+.sv .l{stroke:var(--line);fill:none}
+.sv .fm{fill:var(--mint)}
+.sv .fc{fill:var(--copper)}
+.sv .fl{fill:rgba(95,240,207,.1)}
+
+.mono-row{font:500 .84rem var(--f-mono);color:var(--mute);margin:1.2rem 0 0;overflow-wrap:anywhere}
+.mono-row b{color:var(--ink);font-weight:600}
+.foot{position:relative;z-index:1;padding:2rem 0 calc(3rem + env(safe-area-inset-bottom,0px));text-align:center;font:400 .74rem var(--f-mono);letter-spacing:.1em;color:var(--mute)}
+
+.js .rv{opacity:.25;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .js .rv{opacity:1;transform:none;transition:none}
+  .caret,.scrollhint i{animation:none}
+  .meter i{transition:none}
+}
+html,body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+</style>
+</head>
+<body>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vig" aria-hidden="true"></div>
+
+<nav class="nav" aria-label="Principal">
+  <a class="brand" href="#home" data-go="home"><i>LF</i><span class="full">LUIZ FERNANDO<em>/PORTFOLIO</em></span></a>
+  <div class="links">
+    <a href="#home" data-go="home">Home</a>
+    <a href="#about" data-go="about">Sobre</a>
+    <a href="#skills" data-go="skills">Habilidades</a>
+    <a href="#portfolio" data-go="portfolio">Portfólio</a>
+    <a href="#contact" data-go="contact">Contato</a>
+  </div>
+</nav>
+
+<div class="hud" aria-hidden="true">
+  <span><b id="hudIdx">01</b> / 05 &nbsp;<span id="hudSec">HOME</span></span>
+  <span id="hudPct">000%</span>
+  <div class="bar"><i id="hudBar"></i></div>
+</div>
+
+<main>
+  <section class="sec hero" id="home">
+    <div class="wrap">
+      <div class="copy">
+        <p class="eyebrow">// Desenvolvedor Front-End · Goiânia</p>
+        <h1>Olá, sou o Luiz,<span class="role"><span id="tw">Desenvolvedor</span><span class="caret"></span></span></h1>
+        <p class="lead">Eu crio websites impressionantes para o seu negócio e também aplicações para agilizar processos internos.</p>
+        <p class="note">// Esta página está em desenvolvimento. Se encontrar algum bug ou erro, por favor me informe!</p>
+        <div class="actions">
+          <a class="btn" href="https://wa.me/qr/5VVPCBEPJMEYC1" target="_blank" rel="noopener">Fale diretamente comigo &rarr;</a>
+          <a class="btn ghost" href="https://github.com/Louisfacio01" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <span class="scrollhint"><i></i>Deslize para baixo</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="about">
+    <div class="wrap">
+      <div class="panel right rv">
+        <p class="eyebrow">// Sobre</p>
+        <h2>Eu me chamo Luiz Fernando,</h2>
+        <h3 class="lead2">sou desenvolvedor Front-End e estou aprimorando também meus conhecimentos em Back-End.</h3>
+        <p>Minha paixão é projetar e desenvolver websites, lojas online e serviços para clientes com um toque moderno e elegante. Estou aprendendo novas linguagens para tornar a sua experiência ainda mais intuitiva e dinâmica. Confira meu portfólio.</p>
+        <div class="stats">
+          <div class="stat"><b>0</b><span>anos de experiência com Tecnologia da Informação, como Analista de Suporte</span></div>
+          <div class="stat"><b>1</b><span>ano de vivência com desenvolvimento web</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="skills">
+    <div class="wrap">
+      <div class="panel rv">
+        <p class="eyebrow">// Minhas Habilidades</p>
+        <h2>Educação e Habilidades</h2>
+        <p>No momento estou no começo da jornada, sem experiência profissional na área, mas sou muito proativo e faço de tudo para terminar a última linha de código e acabar com o erro.</p>
+
+        <h4>Educação</h4>
+        <ul class="tl">
+          <li><span class="yr">2026</span><span>Curso Técnico em Desenvolvimento de Sistemas &middot; Escola Sesi Planalto &middot; Goiânia</span></li>
+        </ul>
+
+        <h4>Habilidades</h4>
+        <div class="skill"><span>HTML</span><div class="meter" style="--v:70%"><i></i></div><span>70%</span></div>
+        <div class="skill"><span>CSS</span><div class="meter" style="--v:60%"><i></i></div><span>60%</span></div>
+        <div class="skill"><span>TypeScript</span><div class="meter" style="--v:20%"><i></i></div><span>20%</span></div>
+
+        <h4>Trabalhos e Experiências</h4>
+        <div class="xp">
+          <b>Especialista em Marketing Digital</b>
+          <small>2025–2026 &middot; Menor aprendiz &middot; Talentos do Agro</small>
+          <p>Especialista no desenvolvimento de soluções visuais, templates editáveis e artes funcionais para plataformas digitais. O trabalho consiste em traduzir os objetivos de comunicação em peças de alto impacto, desenhadas especificamente para reter a atenção da audiência, gerar interações e escalar o crescimento do perfil.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="portfolio">
+    <div class="wrap">
+      <p class="eyebrow rv">// Meu Portfólio</p>
+      <h2 class="rv">Meus projetos</h2>
+      <div class="grid">
+        <article class="card rv">
+          <div class="vis">
+            <svg class="sv" viewBox="0 0 320 180" role="img" aria-label="Rede de organizações conectadas a um servidor central">
+              <path class="m" d="M160 90 L70 40 M160 90 L252 38 M160 90 L58 138 M160 90 L262 140 M160 90 L160 24"/>
+              <circle class="m fl" cx="160" cy="90" r="22"/>
+              <circle class="m" cx="160" cy="90" r="8"/>
+              <circle class="c fl" cx="70" cy="40" r="11"/><circle class="c fl" cx="252" cy="38" r="11"/>
+              <circle class="c fl" cx="58" cy="138" r="11"/><circle class="c fl" cx="262" cy="140" r="11"/>
+              <circle class="c fl" cx="160" cy="24" r="9"/>
+            </svg>
+          </div>
+          <div class="body">
+            <span class="idx">Projeto 01</span>
+            <h3>(SORP) Servidor de Organizações de RolePlays</h3>
+            <span class="chip">Em desenvolvimento</span>
+            <a class="go" href="https://louisfacio01.github.io/PROJETO-S.P.E.A.R/" target="_blank" rel="noopener" aria-label="Ver projeto SORP">Ver projeto &rarr;</a>
+          </div>
+        </article>
+
+        <article class="card rv">
+          <div class="vis">
+            <svg class="sv" viewBox="0 0 320 180" role="img" aria-label="Esboço de um site com cabeçalho, texto e três blocos">
+              <rect class="l" x="28" y="16" width="264" height="148"/>
+              <path class="l" d="M28 36 H292"/>
+              <circle class="fc" cx="40" cy="26" r="3"/><circle class="fm" cx="52" cy="26" r="3"/><circle class="fl" cx="64" cy="26" r="3"/>
+              <rect class="m fl" x="44" y="48" width="232" height="44"/>
+              <path class="c" d="M56 62 H150 M56 74 H112"/>
+              <rect class="l" x="44" y="104" width="68" height="46"/><rect class="l" x="126" y="104" width="68" height="46"/><rect class="l" x="208" y="104" width="68" height="46"/>
+              <path class="m" d="M52 116 H100 M134 116 H182 M216 116 H264"/>
+            </svg>
+          </div>
+          <div class="body">
+            <span class="idx">Projeto 02</span>
+            <h3>Site Sobre Feminicídio</h3>
+            <span class="chip">Protótipo</span>
+            <a class="go" href="https://louisfacio01.github.io/PROJETO-CH-FEMINICIDIO/" target="_blank" rel="noopener" aria-label="Ver projeto Site Sobre Feminicídio">Ver projeto &rarr;</a>
+          </div>
+        </article>
+
+        <article class="card rv">
+          <div class="vis">
+            <svg class="sv" viewBox="0 0 320 180" role="img" aria-label="Celular com lista de tarefas e anel de progresso">
+              <rect class="m" x="112" y="10" width="96" height="160" rx="8"/>
+              <path class="l" d="M148 18 H172"/>
+              <circle class="l" cx="160" cy="54" r="18"/>
+              <path class="m" d="M160 36 A18 18 0 1 1 143 60"/>
+              <rect class="c" x="124" y="84" width="9" height="9"/><path class="l" d="M140 88 H196"/>
+              <rect class="c fl" x="124" y="106" width="9" height="9"/><path class="l" d="M140 110 H188"/>
+              <rect class="c" x="124" y="128" width="9" height="9"/><path class="l" d="M140 132 H192"/>
+            </svg>
+          </div>
+          <div class="body">
+            <span class="idx">Projeto 03</span>
+            <h3>App de produtividade</h3>
+            <span class="chip">Em desenvolvimento</span>
+            <a class="go" href="https://github.com/Louisfacio01/projeto-produtividade" target="_blank" rel="noopener" aria-label="Ver projeto App de produtividade no GitHub">Ver no GitHub &rarr;</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="contact">
+    <div class="wrap">
+      <div class="panel center rv">
+        <p class="eyebrow">// Contato</p>
+        <h2>Vamos construir algo juntos?</h2>
+        <p>Conte o que o seu negócio precisa, seja um site, uma loja online ou uma aplicação para agilizar processos internos.</p>
+        <div class="actions">
+          <a class="btn" href="https://wa.me/qr/5VVPCBEPJMEYC1" target="_blank" rel="noopener">WhatsApp &rarr;</a>
+          <a class="btn ghost" href="https://github.com/Louisfacio01" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <p class="mono-row">github.com/<b>Louisfacio01</b><br>E-mail: em breve</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">&copy; 2026 LUIZ FERNANDO &middot; PORTFOLIO 2.0</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var secs=[].slice.call(document.querySelectorAll('main > section'));
+var links=[].slice.call(document.querySelectorAll('.links a'));
+var NAMES=['HOME','SOBRE','HABILIDADES','PORTFÓLIO','CONTATO'];
+
+/* nav */
+[].slice.call(document.querySelectorAll('[data-go]')).forEach(function(a){
+  a.addEventListener('click',function(e){
+    e.preventDefault();
+    var el=document.getElementById(a.getAttribute('data-go'));
+    if(el)el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  });
+});
+
+/* reveal on scroll */
+var rv=[].slice.call(document.querySelectorAll('.rv'));
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+  },{threshold:0,rootMargin:'0px 0px -8% 0px'});
+  rv.forEach(function(el){io.observe(el);});
+}else{rv.forEach(function(el){el.classList.add('in');});}
+
+/* typewriter */
+var tw=document.getElementById('tw');
+if(tw&&!reduce){
+  var words=['Desenvolvedor','Front-End','Criador de sites'];
+  var wi=0,ci=words[0].length,del=true;
+  var tick=function(){
+    if(del){
+      ci--; tw.textContent=words[wi].slice(0,ci);
+      if(ci<=0){del=false;wi=(wi+1)%words.length;}
+      setTimeout(tick,45);
+    }else{
+      ci++; tw.textContent=words[wi].slice(0,ci);
+      if(ci>=words[wi].length){del=true;setTimeout(tick,2400);return;}
+      setTimeout(tick,80);
+    }
+  };
+  setTimeout(tick,2800);
+}
+
+/* HUD */
+var hudIdx=document.getElementById('hudIdx'),hudSec=document.getElementById('hudSec'),hudPct=document.getElementById('hudPct'),hudBar=document.getElementById('hudBar');
+var lastIdx=-1,lastPct=-1;
+function setHud(idx,pct){
+  if(idx!==lastIdx){
+    lastIdx=idx;
+    hudIdx.textContent='0'+(idx+1);hudSec.textContent=NAMES[idx];
+    links.forEach(function(a,i){a.classList.toggle('on',i===idx);});
+  }
+  if(pct!==lastPct){
+    lastPct=pct;
+    hudPct.textContent=('00'+pct).slice(-3)+'%';hudBar.style.width=pct+'%';
+  }
+}
+
+/* keyframes per section: camera, look-at, board x offset, rotations, chip explosion, canvas dim, glow */
+var KEYS=['cx','cy','cz','lx','ly','lz','bx','ry','rx','ex','dim','glow'];
+var KD=[
+  {cx:.2,cy:5.6,cz:9.8,lx:0,ly:0,lz:0,bx:2.6,ry:-.55,rx:.12,ex:0,dim:1,glow:.7},
+  {cx:0,cy:4.6,cz:7.4,lx:0,ly:0,lz:0,bx:-2.8,ry:.55,rx:.05,ex:0,dim:1,glow:.9},
+  {cx:0,cy:3.8,cz:8.8,lx:0,ly:.9,lz:0,bx:2.7,ry:-.35,rx:.1,ex:1,dim:1,glow:1.2},
+  {cx:0,cy:10.5,cz:6.5,lx:0,ly:-.5,lz:0,bx:0,ry:0,rx:0,ex:0,dim:.3,glow:.5},
+  {cx:0,cy:2.5,cz:4.4,lx:0,ly:.25,lz:0,bx:0,ry:.2,rx:0,ex:0,dim:.85,glow:1.5}
+];
+function mobileKeys(){
+  return KD.map(function(k,i){
+    var m=Object.assign({},k);
+    m.bx=0;m.cz=k.cz*1.25;m.cy=k.cy*1.1;
+    m.dim=(i===3)?.22:(i===4?.7:.42);
+    return m;
+  });
+}
+
+function initScene(){
+  var canvas=document.getElementById('gl');
+  var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  var scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0x05090d,14,34);
+  var camera=new THREE.PerspectiveCamera(40,1,.1,100);
+  var board=new THREE.Group();board.rotation.order='YXZ';scene.add(board);
+
+  var M={
+    board:new THREE.MeshStandardMaterial({color:0x0c3b36,roughness:.55,metalness:.15}),
+    copper:new THREE.MeshStandardMaterial({color:0xe0913f,roughness:.35,metalness:.9,emissive:0x3a1f08}),
+    gold:new THREE.MeshStandardMaterial({color:0xf0c36a,roughness:.3,metalness:.95}),
+    dark:new THREE.MeshStandardMaterial({color:0x11161c,roughness:.45,metalness:.3}),
+    silver:new THREE.MeshStandardMaterial({color:0xaab7bb,roughness:.3,metalness:.9}),
+    navy:new THREE.MeshStandardMaterial({color:0x1d2c3b,roughness:.4,metalness:.5}),
+    silk:new THREE.MeshStandardMaterial({color:0xcfe7e1,roughness:.6,metalness:0}),
+    hole:new THREE.MeshBasicMaterial({color:0x05090d})
+  };
+  function box(w,h,d,mat,x,y,z,parent){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z);(parent||board).add(m);return m;
+  }
+  function cyl(r,h,mat,x,y,z,parent,seg){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||24),mat);
+    m.position.set(x,y,z);(parent||board).add(m);return m;
+  }
+  function tex(w,h,draw){
+    var c=document.createElement('canvas');c.width=w;c.height=h;
+    draw(c.getContext('2d'),w,h);
+    var t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+  }
+
+  /* PCB base, holes, silkscreen */
+  box(9,.2,6.4,M.board,0,0,0);
+  [[-4.2,-2.9],[4.2,-2.9],[-4.2,2.9],[4.2,2.9]].forEach(function(p){
+    cyl(.17,.22,M.hole,p[0],0,p[1]);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.03,8,28),M.gold);
+    ring.rotation.x=Math.PI/2;ring.position.set(p[0],.105,p[1]);board.add(ring);
+  });
+  [[0,-1.52],[0,1.52]].forEach(function(p){box(2.8,.01,.03,M.silk,p[0],.103,p[1]);});
+  [[-1.52,0],[1.52,0]].forEach(function(p){box(.03,.01,2.8,M.silk,p[0],.103,p[1]);});
+  var labelTex=tex(512,80,function(c,w,h){
+    c.clearRect(0,0,w,h);c.fillStyle='#cfe7e1';c.font='600 40px monospace';
+    c.textBaseline='middle';c.fillText('LUIZ.DEV  PORTFOLIO 2.0',8,h/2);
+  });
+  labelTex.minFilter=THREE.LinearFilter;
+  var label=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.4),new THREE.MeshBasicMaterial({map:labelTex,transparent:true,opacity:.8}));
+  label.rotation.x=-Math.PI/2;label.position.set(2.7,.108,-2.95);board.add(label);
+
+  /* traces with pads */
+  var traces=[];
+  function addTrace(pts){
+    var path=[],segs=[],total=0;
+    for(var i=0;i<pts.length;i++)path.push(new THREE.Vector3(pts[i][0],.14,pts[i][1]));
+    for(var j=0;j<pts.length-1;j++){
+      var dx=pts[j+1][0]-pts[j][0],dz=pts[j+1][1]-pts[j][1],len=Math.sqrt(dx*dx+dz*dz);
+      segs.push(len);total+=len;
+      if(len<.001)continue;
+      var mx=(pts[j][0]+pts[j+1][0])/2,mz=(pts[j][1]+pts[j+1][1])/2;
+      if(Math.abs(dx)>Math.abs(dz))box(len+.07,.03,.07,M.copper,mx,.115,mz);
+      else box(.07,.03,len+.07,M.copper,mx,.115,mz);
+    }
+    var e=pts[pts.length-1];cyl(.1,.04,M.gold,e[0],.12,e[1],board,16);
+    traces.push({pts:path,segs:segs,total:total});
+  }
+  var seed=42;
+  function rand(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+  var sides=[{d:[1,0],n:[0,1],L:4.5},{d:[-1,0],n:[0,-1],L:4.5},{d:[0,1],n:[-1,0],L:3.2},{d:[0,-1],n:[1,0],L:3.2}];
+  sides.forEach(function(s){
+    var P=function(dist,off){return [s.d[0]*dist+s.n[0]*off,s.d[1]*dist+s.n[1]*off];};
+    for(var i=0;i<7;i++){
+      var o=(i-3)*.3,d1=1.95+rand()*.5,sp=(i-3)*.3*1.5+(rand()-.5)*.1,d2=s.L-.4-rand()*.5;
+      addTrace([P(1.5,o),P(d1,o),P(d1,sp),P(d2,sp)]);
+    }
+  });
+
+  /* chip: substrate + pins, die, lid */
+  var chip=new THREE.Group();board.add(chip);
+  var subG=new THREE.Group();chip.add(subG);
+  var sub=new THREE.Mesh(new THREE.BoxGeometry(2.5,.1,2.5),new THREE.MeshStandardMaterial({color:0x0d5a4a,roughness:.5,metalness:.2}));
+  sub.position.y=.15;subG.add(sub);
+  for(var i=0;i<7;i++){
+    var o=(i-3)*.3;
+    box(.34,.04,.1,M.copper,1.42,.13,o,subG);box(.34,.04,.1,M.copper,-1.42,.13,o,subG);
+    box(.1,.04,.34,M.copper,o,.13,1.42,subG);box(.1,.04,.34,M.copper,o,.13,-1.42,subG);
+  }
+  var dieMat=new THREE.MeshStandardMaterial({color:0x16232b,roughness:.35,metalness:.5,emissive:0x5ff0cf,emissiveIntensity:.2});
+  var die=new THREE.Mesh(new THREE.BoxGeometry(1.5,.08,1.5),dieMat);die.position.y=.26;chip.add(die);
+  var dieTex=tex(512,512,function(c,w,h){
+    c.fillStyle='#07161a';c.fillRect(0,0,w,h);c.strokeStyle='#5ff0cf';c.lineWidth=2;
+    var r=42;
+    for(var k=0;k<110;k++){
+      r=(r*16807)%2147483647;var a=r/2147483647;
+      r=(r*16807)%2147483647;var b=r/2147483647;
+      r=(r*16807)%2147483647;var l=r/2147483647;
+      var x=Math.floor(a*16)*32,y=Math.floor(b*16)*32;
+      c.globalAlpha=.35+l*.5;
+      if(k%3===0){c.strokeRect(x+4,y+4,28+(l>.5?32:0),28);}
+      else{c.beginPath();c.moveTo(x,y);c.lineTo(x+(l>.5?64:0),y+(l>.5?0:64));c.stroke();}
+    }
+    c.globalAlpha=1;c.strokeStyle='#e0913f';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12);
+  });
+  var diePlane=new THREE.Mesh(new THREE.PlaneGeometry(1.46,1.46),new THREE.MeshBasicMaterial({map:dieTex}));
+  diePlane.rotation.x=-Math.PI/2;diePlane.position.y=.042;die.add(diePlane);
+  var lid=new THREE.Mesh(new THREE.BoxGeometry(2.1,.24,2.1),new THREE.MeshStandardMaterial({color:0x9aa7ad,roughness:.35,metalness:.85}));
+  lid.position.y=.46;chip.add(lid);
+  var lidTex=tex(512,512,function(c,w,h){
+    var g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#1c242b');g.addColorStop(1,'#0d1217');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.strokeStyle='#3a4a52';c.lineWidth=3;c.strokeRect(14,14,w-28,h-28);
+    c.fillStyle='#cfe7e1';c.font='bold 200px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('LF',w/2,h/2-20);
+    c.fillStyle='#e0913f';c.font='600 34px monospace';c.fillText('FRONT-END · v2.0',w/2,h/2+110);
+    c.fillStyle='#5ff0cf';c.beginPath();c.arc(48,48,12,0,Math.PI*2);c.fill();
+  });
+  var lidPlane=new THREE.Mesh(new THREE.PlaneGeometry(2.04,2.04),new THREE.MeshStandardMaterial({map:lidTex,roughness:.4,metalness:.4}));
+  lidPlane.rotation.x=-Math.PI/2;lidPlane.position.y=.122;lid.add(lidPlane);
+  var lineGeo=new THREE.BufferGeometry();
+  var lv=[];[[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]].forEach(function(p){lv.push(p[0],0,p[1],p[0],1,p[1]);});
+  lineGeo.setAttribute('position',new THREE.Float32BufferAttribute(lv,3));
+  var lineMat=new THREE.LineBasicMaterial({color:0x5ff0cf,transparent:true,opacity:0});
+  var lines=new THREE.LineSegments(lineGeo,lineMat);lines.position.y=.2;lines.scale.y=.001;chip.add(lines);
+
+  /* surrounding components */
+  [[-3.5,-2.2],[-2.7,-2.4]].forEach(function(p){
+    cyl(.28,.6,M.navy,p[0],.4,p[1],board,28);cyl(.27,.02,M.silver,p[0],.71,p[1],board,28);
+    box(.04,.5,.05,M.silver,p[0]+.26,.4,p[1]);
+  });
+  var ind=new THREE.Mesh(new THREE.TorusGeometry(.32,.12,12,32),M.copper);
+  ind.rotation.x=Math.PI/2;ind.position.set(2.8,.3,-2.25);board.add(ind);
+  var led=box(.3,.14,.2,new THREE.MeshBasicMaterial({color:0x5ff0cf}),3.8,.17,-2.2);
+  var ledLight=new THREE.PointLight(0x5ff0cf,.6,3);ledLight.position.set(3.8,.6,-2.2);board.add(ledLight);
+  var c2=box(1.1,.14,1.1,M.dark,3.1,.17,2.2);
+  for(var i=0;i<5;i++){
+    var q=-.4+i*.2;
+    box(.2,.03,.07,M.copper,3.1+.65,.12,2.2+q);box(.2,.03,.07,M.copper,3.1-.65,.12,2.2+q);
+  }
+  cyl(.05,.01,M.silver,2.75,.25,1.85,board,12);
+  [1.9,2.25,2.6].forEach(function(z){
+    box(.34,.1,.17,M.dark,4.0,.15,z);box(.06,.11,.17,M.copper,3.87,.15,z);box(.06,.11,.17,M.copper,4.13,.15,z);
+  });
+  box(2.4,.24,.3,M.dark,-3.0,.22,2.6);
+  for(var i=0;i<8;i++)box(.06,.42,.06,M.gold,-3.0-.98+i*.28,.42,2.6);
+  [-3.4,-2.8,-2.2].forEach(function(x){box(.3,.12,.18,new THREE.MeshStandardMaterial({color:0xb99a5a,roughness:.5,metalness:.3}),x,.16,1.95);});
+
+  /* data pulses along traces */
+  var pulses=[];
+  var pMat=new THREE.MeshBasicMaterial({color:0x5ff0cf});
+  var hMat=new THREE.MeshBasicMaterial({color:0x5ff0cf,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending});
+  for(var i=0;i<18;i++){
+    var g=new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.055,10,10),pMat));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.15,10,10),hMat));
+    board.add(g);
+    pulses.push({g:g,tr:traces[Math.floor(rand()*traces.length)],d:rand()*4,sp:.7+rand()*.9,dir:rand()>.5?1:-1});
+  }
+  var tmpA=new THREE.Vector3();
+  function placePulse(p){
+    var d=p.dir>0?p.d:p.tr.total-p.d,acc=0,tr=p.tr;
+    for(var i=0;i<tr.segs.length;i++){
+      if(d<=acc+tr.segs[i]||i===tr.segs.length-1){
+        var f=tr.segs[i]>0?Math.min(1,Math.max(0,(d-acc)/tr.segs[i])):0;
+        tmpA.copy(tr.pts[i]).lerp(tr.pts[i+1],f);p.g.position.copy(tmpA);return;
+      }
+      acc+=tr.segs[i];
+    }
+  }
+
+  /* ambient dust and floor grid */
+  var pg=new THREE.BufferGeometry(),pp=[];
+  for(var i=0;i<260;i++)pp.push((rand()-.5)*22,(rand()-.3)*9,(rand()-.5)*22);
+  pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));
+  var dust=new THREE.Points(pg,new THREE.PointsMaterial({color:0x5ff0cf,size:.04,transparent:true,opacity:.65,depthWrite:false}));
+  scene.add(dust);
+  var grid=new THREE.GridHelper(60,60,0x1c3a38,0x10252a);grid.position.y=-3.2;
+  grid.material.transparent=true;grid.material.opacity=.5;
+  scene.add(grid);
+
+  /* lights */
+  scene.add(new THREE.AmbientLight(0x8aa8a4,.6));
+  var sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(5,10,4);scene.add(sun);
+  var warm=new THREE.PointLight(0xe0913f,.7,14);warm.position.set(-4,3,-3);scene.add(warm);
+  var glowL=new THREE.PointLight(0x5ff0cf,1.2,9);glowL.position.set(0,1.4,0);board.add(glowL);
+
+  /* state */
+  var K=KD,isMobile=false,cur=null,px=0,py=0,spx=0,spy=0;
+  function resize(){
+    var w=window.innerWidth,h=window.innerHeight;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+    isMobile=w<800;K=isMobile?mobileKeys():KD;
+    board.scale.setScalar(isMobile?.8:1);
+  }
+  window.addEventListener('resize',resize);resize();
+  window.addEventListener('pointermove',function(e){px=e.clientX/window.innerWidth-.5;py=e.clientY/window.innerHeight-.5;});
+
+  function sample(){
+    var y=window.pageYOffset||0,vh=window.innerHeight,cs=secs.map(function(s){
+      var r=s.getBoundingClientRect();return r.top+y+r.height/2-vh/2;
+    });
+    var i=0;
+    while(i<cs.length-2&&y>=cs[i+1])i++;
+    var t=0;
+    if(y>cs[0]){t=(y-cs[i])/Math.max(1,cs[i+1]-cs[i]);t=Math.min(1,Math.max(0,t));}
+    var e=t*t*(3-2*t),out={};
+    KEYS.forEach(function(k){out[k]=K[i][k]+(K[i+1][k]-K[i][k])*e;});
+    var idx=Math.min(cs.length-1,Math.round(i+t));
+    var maxS=Math.max(1,document.documentElement.scrollHeight-vh);
+    out._idx=idx;out._pct=Math.round(Math.min(1,Math.max(0,y/maxS))*100);
+    return out;
+  }
+
+  var clock=new THREE.Clock();
+  function frame(){
+    requestAnimationFrame(frame);
+    var dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+    var tg=sample();
+    if(!cur){cur={};KEYS.forEach(function(k){cur[k]=tg[k];});}
+    var a=1-Math.exp(-dt*4.5);
+    KEYS.forEach(function(k){cur[k]+=(tg[k]-cur[k])*a;});
+    spx+=(px-spx)*a;spy+=(py-spy)*a;
+    camera.position.set(cur.cx+spx*.7,cur.cy-spy*.5,cur.cz);
+    camera.lookAt(cur.lx,cur.ly,cur.lz);
+    board.position.x=cur.bx;
+    board.rotation.y=cur.ry+(reduce?0:Math.sin(t*.35)*.12)+spx*.15;
+    board.rotation.x=cur.rx;
+    var e=cur.ex;
+    die.position.y=.26+e*1.0;lid.position.y=.46+e*2.0;
+    lines.scale.y=Math.max(.001,e*2.3);lineMat.opacity=.7*e;
+    dieMat.emissiveIntensity=.2+cur.glow*.25;
+    glowL.intensity=cur.glow*1.2*(1+(reduce?0:Math.sin(t*2)*.15));
+    ledLight.intensity=.5+(reduce?.2:Math.sin(t*3)*.3+.3);
+    if(!reduce){
+      pulses.forEach(function(p){
+        p.d+=p.sp*dt;
+        if(p.d>p.tr.total){p.tr=traces[Math.floor(rand()*traces.length)];p.d=0;p.dir=rand()>.5?1:-1;}
+        placePulse(p);
+      });
+      dust.rotation.y=t*.01;
+    }else if(!pulses[0].placed){pulses.forEach(function(p){placePulse(p);p.placed=true;});}
+    canvas.style.opacity=cur.dim.toFixed(3);
+    setHud(tg._idx,tg._pct);
+    renderer.render(scene,camera);
+  }
+  frame();
+}
+
+try{initScene();}
+catch(err){
+  var c=document.getElementById('gl');if(c)c.style.display='none';
+  var onScroll=function(){
+    var y=window.pageYOffset||0,vh=window.innerHeight,best=0,bd=1e9;
+    secs.forEach(function(s,i){var r=s.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-vh/2);if(d<bd){bd=d;best=i;}});
+    var maxS=Math.max(1,document.documentElement.scrollHeight-vh);
+    setHud(best,Math.round(Math.min(1,y/maxS)*100));
+  };
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+}
+})();
+</script>
+
+</body>
+</html>
